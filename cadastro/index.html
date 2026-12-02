@@ -279,9 +279,35 @@ var STEPS_PF = [
  ])},
  { id:"solidarios", title:"Mais alguém na renda?", lead:"Pessoas maiores de 18 anos que vão somar renda com você.", when:function(){ return !isRenda(); }, items:[
    F("pf.tem_solid","Alguém vai compor renda com você?","radio",{req:1,options:["Sim","Não"]}),
-   {note:function(){ return get("pf.tem_solid")==="Sim" ? "Cada pessoa vai receber do corretor um link próprio e preencher o próprio cadastro. Aqui, só o nome e o celular para o corretor mandar o link." : ""; }},
+   {note:function(){ return get("pf.tem_solid")==="Sim" ? "Preencha os dados completos de cada pessoa que vai somar renda, como você fez com os seus. A análise do seguro precisa de tudo." : ""; }},
    { rep:"solid", label:"Pessoa", max:3, when:function(){return get("pf.tem_solid")==="Sim";}, fields:[
-     F("nome","Nome completo","text",{req:1}), F("parentesco","Grau de parentesco","text",{req:1,half:1}), F("celular","Celular","tel",{req:1,half:1})
+     F("nome","Nome completo","text",{req:1}),
+     F("parentesco","Grau de parentesco","text",{req:1,half:1}),
+     F("nascimento","Data de nascimento","date",{req:1,half:1}),
+     F("cpf","CPF","cpf",{req:1,half:1}),
+     F("rg","RG","text",{req:1,half:1,im:"numeric"}),
+     F("rg_orgao","Órgão expedidor","text",{half:1,hint:"Ex.: SDS"}),
+     F("rg_uf","Estado do RG","select",{half:1,options:UF,def:"PE"}),
+     F("celular","Celular (WhatsApp)","tel",{req:1,half:1}),
+     F("email","E-mail","email",{req:1}),
+     F("nacionalidade","Nacionalidade","text",{half:1,def:"Brasileira"}),
+     F("naturalidade","Naturalidade (cidade onde nasceu)","text",{half:1}),
+     F("estado_civil","Estado civil","select",{req:1,half:1,options:ECIVIL}),
+     F("profissao","Profissão","text",{req:1,half:1}),
+     F("mae","Nome da mãe","text",{req:1}),
+     F("cep","CEP de onde mora","cep",{req:1,half:1,hint:"Preenche a rua sozinho",addr:"solid"}),
+     F("uf","Estado","select",{half:1,options:UF,def:"PE"}),
+     F("rua","Rua, avenida, praça","text",{req:1}),
+     F("numero","Número","text",{req:1,half:1,im:"numeric"}),
+     F("complemento","Complemento","text",{half:1}),
+     F("bairro","Bairro","text",{req:1,half:1}),
+     F("cidade","Cidade","text",{req:1,half:1,def:"Recife"}),
+     F("empresa","Empresa onde trabalha","text",{hint:"Se for autônomo, escreva Autônomo"}),
+     F("cargo","Cargo","text",{half:1}),
+     F("tel_trab","Telefone da empresa","tel",{half:1}),
+     F("admissao","Data de admissão","date",{half:1}),
+     F("salario","Salário","money",{req:1,half:1}),
+     F("outras","Outras rendas","money",{half:1})
    ]}
  ]},
  { id:"patrimonio", title:"Patrimônio", lead:"Imóveis registrados no seu nome.", items:[
@@ -679,7 +705,7 @@ function finish(prot, missing){
   var quem=isPF()?get("pf.nome"):get("pj.razao");
   var zmsg=zc?"Olá, "+zc.nome+"! Enviei meu cadastro pelo formulário da Avellar."+(quem?"\nNome: "+quem:"")+(S.meta.imovel?"\nImóvel: "+S.meta.imovel:"")+"\nProtocolo: "+prot+(missing.length?"\nAinda vou mandar: "+missing.join("; "):""):"";
   var cjf=(isFiador()&&casado())?get("pf.cjf.nome"):"";
-  var outros=(get("pf.tem_solid")==="Sim"&&isPF()?(get("solid")||[]):isPF()?[]:(get("socios")||[])).map(function(o){return o&&o.nome;}).filter(Boolean);
+  var outros=(isPF()?[]:(get("socios")||[])).map(function(o){return o&&o.nome;}).filter(Boolean);
   clearDraft();
   nav.style.display="none";
   app.innerHTML='<div class="done-ic">✓</div><h1 class="center">Cadastro recebido</h1><p class="lead center">Obrigado! A Avellar vai analisar e o corretor fala com você.</p>'+
