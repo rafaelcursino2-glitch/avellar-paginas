@@ -379,6 +379,12 @@ function DOCS(){
     d.push({id:"inscricao",t:"Inscrição estadual ou municipal"});
     d.push({id:"contrato",t:"Contrato social e última alteração",req:1});
     d.push({id:"ir_empresa",t:"Imposto de Renda da empresa",req:isSeguro()&&!isFiador()?0:1});
+    if(isSeguro() && !isFiador()){
+      d.push({id:"procuracao",t:"Procuração da empresa",h:"Para quem assina o contrato de locação",req:1});
+      d.push({id:"decores",t:"Três últimos DECORES",h:"Declaração do contador",req:1});
+      d.push({id:"darf",t:"DARFs dos últimos 3 meses",h:"PIS, Cofins ou Simples",req:1});
+      d.push({id:"balancete",t:"Faturamento ou balancete do último semestre",h:"Assinado e carimbado pelo contador e pelo responsável da empresa",req:1});
+    }
   }
   if(isFiador()) d.push({id:"propriedade",t:"Prova de propriedade do imóvel",h:"Certidão do Registro de Imóveis ou escritura registrada",req:1});
   d.push({id:"outros",t:"Outros documentos"});
