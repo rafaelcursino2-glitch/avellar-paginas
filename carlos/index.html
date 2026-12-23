@@ -278,17 +278,17 @@ function fecha(){parar();document.body.classList.remove('aberta');atual=null;}
 
 /* ---- Retorno ---- */
 var rec=null,ouvindo=false,baseTexto='';
-var DESTINOS=[['EA','Em atendimento'],['VA','Visita agendada'],['VR','Visita realizada'],['NE','Negociação'],['FE','Fechou'],['IN','Inativar (desistiu)']];
+var DESTINOS=[['EA','Em atendimento'],['VA','Visita agendada'],['VR','Visita realizada'],['NE','Negociação'],['FE','Fechou'],['IN','Inativar']];
 var SUGERE={'Falei com o cliente':'EA','Marcou visita':'VA','Visitou':'VR','Fez proposta':'NE','Desistiu':'IN','Alugou ou comprou outro':'IN','Sem perfil ou sem renda':'IN','Queria outra coisa':'IN'};
 var etapa='';
 function marcaEtapa(e){etapa=e;[].forEach.call(document.querySelectorAll('[data-e]'),function(c){c.classList.toggle('on',c.dataset.e===etapa);});
-  var d=$('dicaEtapa');if(d)d.textContent=etapa==='VA'?'Diga no texto o dia e a hora da visita.':etapa==='IN'?'Diga no texto o motivo.':etapa==='NE'?'Diga no texto o valor ou a proposta.':'';}
+  var d=$('dicaEtapa');if(d)d.textContent=etapa==='VA'?'Diga no texto o dia e a hora da visita.':etapa==='IN'?'Explique o motivo da inativação. Sem isso não salva.':etapa==='NE'?'Diga no texto o valor ou a proposta.':'';}
 function abreRetorno(id){
   atual=lead(id);marca='';etapa='';
   var c=cod(atual),ordem=['AG','PR','EA','VA','VR','NE'],pos=ordem.indexOf(c);
   var dest=DESTINOS.filter(function(d){var i=ordem.indexOf(d[0]);return d[0]!==c&&(i<0||i>pos);});
   abre('<h2>'+esc(atual.nome)+'</h2><div class="sub">'+nomeImovel(atual).replace(/<br>/g,' · ')+'</div>'+
-    '<div class="chips">'+MARCAS.map(function(m){return '<button class="chip" data-m="'+esc(m)+'">'+esc(m)+'</button>';}).join('')+'</div>'+
+    '<div class="chips">'+MARCAS.map(function(m){return '<button class="chip" data-m="'+esc(m)+'">'+esc(m==='Desistiu'?'Inativar':m)+'</button>';}).join('')+'</div>'+
     '<div class="rot">Etapa no CRM</div><div class="chips"><button class="chip on" data-e="">Continua em '+esc(atual.status)+'</button>'+
       dest.map(function(d){return '<button class="chip" data-e="'+d[0]+'">'+esc(d[1])+'</button>';}).join('')+'</div><div class="dica" id="dicaEtapa"></div>'+
     '<textarea id="texto" placeholder="Conte como está: falou com o cliente? O que ele disse? Marcou visita? Para quando?"></textarea>'+
@@ -313,6 +313,7 @@ function parar(){if(rec){try{rec.stop();}catch(e){}}ouvindo=false;var m=$('mic')
 function salvar(){
   parar();
   var t=$('texto').value.trim();
+  if(!t&&(etapa==='IN'||SUGERE[marca]==='IN')){toast('Explique o motivo da inativação antes de salvar.',4000);$('texto').focus();return;}
   if(!t&&!marca){toast('Fale ou escreva o retorno antes de salvar.');return;}
   var b=$('salvar');b.disabled=true;b.textContent='Salvando…';
   var l=atual;
@@ -409,7 +410,7 @@ var OPCOES=[
   {id:'vtu',t:'Visitou',c:'c4',marca:'Visitou',etapa:'VR',perg:['interesse','trava','passo']},
   {id:'pro',t:'Fez proposta',c:'c5',marca:'Fez proposta',etapa:'NE',perg:['interesse','trava','passo'],q:'Qual o valor e as condições da proposta?',obrig:true},
   {id:'fec',t:'Fechou negócio',c:'c7',marca:'Fechou negócio',etapa:'FE',so:['NE']},
-  {id:'des',t:'Desistiu',c:'c6',marca:'Desistiu',etapa:'IN',motivo:true}
+  {id:'des',t:'Inativar',c:'c6',marca:'Desistiu',etapa:'IN',motivo:true}
 ];
 var MOTIVOS=[['Alugou ou comprou outro','Alugou ou comprou outro'],['Sem renda ou sem perfil','Sem perfil ou sem renda'],['Não atende ligações','Não atende'],['Queria outro tipo de imóvel','Queria outra coisa'],['Outro motivo','Desistiu']];
 var PERG={interesse:['Qual o interesse do cliente?',[['Muito','c4'],['Médio','c5'],['Pouco','c1']]],
@@ -445,7 +446,7 @@ function gCliente(){
 }
 function gOpcao(id){
   var o=OPCOES.filter(function(x){return x.id===id;})[0];G.op={o:o,marca:o.marca,r:{passo:o.passo||''},k:0};
-  if(o.motivo){gEl().innerHTML=gTopo()+'<div class="g-q">Por que desistiu?</div>'+MOTIVOS.map(function(m,i){return '<button class="g-btn g-opc c6" data-g="mot" data-i="'+i+'">'+esc(m[0])+'</button>';}).join('')+'<button class="g-btn pq" data-g="voltar">Voltar</button>';return;}
+  if(o.motivo){gEl().innerHTML=gTopo()+'<div class="g-q">Por que inativar?</div>'+MOTIVOS.map(function(m,i){return '<button class="g-btn g-opc c6" data-g="mot" data-i="'+i+'">'+esc(m[0])+'</button>';}).join('')+'<button class="g-btn pq" data-g="voltar">Voltar</button>';return;}
   if(o.id==='nr'){gSalvar('');return;}
   gProx();
 }
@@ -509,7 +510,7 @@ document.addEventListener('click',function(e){
   var gc=document.getElementById('g-com');if(gc&&G.op)G.op.com=gc.value.trim();
   if(a==='comecar'){G.iniciado=true;gMontaFila();gCliente();}
   else if(a==='op')gOpcao(t.dataset.o);
-  else if(a==='mot'){var m=MOTIVOS[+t.dataset.i];G.op.marca=m[1];gPergunta('Quer contar mais? Fale aqui.',false);}
+  else if(a==='mot'){var m=MOTIVOS[+t.dataset.i];G.op.marca=m[1];gPergunta('Explique o motivo da inativação.',true);}
   else if(a==='resp'){G.op.r[t.dataset.p]=PERG[t.dataset.p][1][+t.dataset.i][0];G.op.k++;gProx();}
   else if(a==='marca'){var nm=PERG[t.dataset.p][1][+t.dataset.i][0],nada=/^Nada/.test(nm);
     if(nada)[].forEach.call(document.querySelectorAll('[data-g=marca]'),function(b){if(b!==t)b.classList.remove('sel');});
