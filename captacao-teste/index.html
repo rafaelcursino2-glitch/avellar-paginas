@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>TESTE - Captação Avellar</title>
+<style>
+:root{--line:#e3d4d7;--fg:#1f1416;--muted:#6b575b;--accent:#c4163a;--panel2:#f7f2f3;--ok:#1e7a3a;--okbg:#e8f5eb;--warn:#a9500c;--warnbg:#fdf0e3}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--fg);font-size:17px;line-height:1.45}
+.wrap{max-width:620px;margin:0 auto;padding:12px 16px 80px}
+.teste{background:var(--warnbg);color:var(--warn);font-weight:700;text-align:center;border-radius:10px;padding:8px;margin-bottom:12px;font-size:14px}
+h1{font-size:21px;margin:4px 0 12px}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
+input,select{width:100%;font:inherit;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;color:var(--fg)}
+button{font:inherit;font-weight:600;cursor:pointer;width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--fg);margin-top:10px}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.nome{font-weight:700;font-size:18px}
+.meta{color:var(--muted);font-size:14px}
+.falta{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}
+.chegou{background:var(--okbg);color:var(--ok);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}
+pre{white-space:pre-wrap;background:var(--panel2);border-radius:10px;padding:12px;font:14px/1.5 ui-monospace,Consolas,monospace}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="teste">TESTE · use nome e documento de mentira · nada é enviado</div>
+
+<section id="painel">
+  <h1>Captação</h1>
+  <div class="card"><div class="nome">Carlos, faça assim</div>
+  <div>1. Toque em "Novo proprietário", preencha e salve.<br>2. Toque em "Abrir o formulário do proprietário".<br>3. Coloque uma foto qualquer, sem documento de verdade.<br>4. Toque em "Enviar para a Avellar".<br>5. Volte e toque em "Dizer o que achei".</div></div>
+  <button class="pri" id="bNovo">+ Novo proprietário</button>
+  <form id="fNovo" class="card" hidden>
+    <label for="nome">Nome do proprietário</label><input id="nome" required>
+    <label for="fone">Telefone</label><input id="fone" type="tel" required>
+    <label for="imovel">Imóvel ou endereço</label><input id="imovel" required>
+    <label for="fim">Locar ou vender</label><select id="fim"><option>Locar</option><option>Vender</option></select>
+    <label for="origem">Origem</label><select id="origem"><option>Indicação</option><option>Ligação</option><option>Loja</option><option>Instagram</option></select>
+    <label for="corretor">Corretor</label><select id="corretor"><option>Carlos</option><option>Rafael</option><option>Roberto</option></select>
+    <button class="pri" type="submit">Salvar</button>
+  </form>
+  <div id="lista"></div>
+  <button type="button" id="achei">Dizer o que achei</button>
+</section>
+
+<section id="form" hidden>
+  <h1>Cadastro do proprietário</h1>
+  <p class="meta" id="fImovel"></p>
+  <form id="fDono">
+    <label for="dNome">Nome completo</label><input id="dNome" required>
+    <label for="dCpf">CPF ou CNPJ</label><input id="dCpf" required>
+    <label for="dEmail">E-mail</label><input id="dEmail" type="email" required>
+    <div id="docs"></div>
+    <button class="pri" type="submit">Enviar para a Avellar</button>
+    <button type="button" id="voltar">Voltar ao painel</button>
+  </form>
+</section>
+
+<section id="email" hidden>
+  <h1>E-mail que a Avellar receberia</h1>
+  <pre id="corpo"></pre>
+  <button class="pri" id="voltar2">Voltar ao painel</button>
+</section>
+</div>
+<script>
+var ETAPAS=['Novo','Estudo de preço','Visita','Documentos','Preparando o imóvel','Fotos e ficha','Anunciado','Perdido'];
+var DOCS={Locar:['Documento com foto e CPF','Prova de que é dono (escritura, registro ou contrato)','IPTU do ano','Boleto do condomínio','Conta de luz','Conta de água','Dados bancários','Procuração (se outra pessoa assina)'],
+Vender:['Documento com foto e CPF','Prova de que é dono (escritura, registro ou contrato)','IPTU do ano','Boleto do condomínio','Procuração (se outra pessoa assina)']};
+var OPCIONAL=/Procuração|condomínio/;
+var CHAVE='testeCaptacao', atual=null;
+var leads;
+try{leads=JSON.parse(localStorage.getItem(CHAVE))||[];}catch(e){leads=[];}
+if(!leads.length)leads=[{nome:'Maria Exemplo',fone:'(81) 90000-0000',imovel:'Edifício Teste, apto 101',fim:'Locar',origem:'Indicação',corretor:'Carlos',etapa:'Novo',enviados:null}];
+function $(i){return document.getElementById(i);}
+function guardar(){try{localStorage.setItem(CHAVE,JSON.stringify(leads));}catch(e){}}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;}
+function faltam(l){return DOCS[l.fim].filter(function(d){return !OPCIONAL.test(d)&&(!l.enviados||l.enviados.indexOf(d)<0);});}
+function tela(id){['painel','form','email'].forEach(function(s){$(s).hidden=s!==id;});window.scrollTo(0,0);}
+function listar(){
+  var L=$('lista');L.textContent='';
+  leads.forEach(function(l){
+    var c=el('div','card');
+    c.appendChild(el('div','nome',l.nome));
+    c.appendChild(el('div','meta',l.imovel+' · '+l.fim));
+    c.appendChild(el('div','meta',l.fone+' · '+l.origem+' · '+l.corretor));
+    var f=faltam(l);
+    c.appendChild(el('div',f.length?'falta':'chegou',f.length?'Faltam '+f.length+' documentos: '+f.join('; '):'Documentos obrigatórios recebidos'));
+    var lb=el('label',null,'Etapa'),s=el('select');
+    ETAPAS.forEach(function(e){var o=el('option',null,e);if(e===l.etapa)o.selected=true;s.appendChild(o);});
+    s.onchange=function(){l.etapa=s.value;guardar();};
+    lb.appendChild(s);c.appendChild(lb);
+    var b=el('button',null,'Abrir o formulário do proprietário');
+    b.onclick=function(){abrir(l);};c.appendChild(b);
+    L.appendChild(c);
+  });
+}
+function abrir(l){
+  atual=l;$('fDono').reset();$('dNome').value=l.nome;
+  $('fImovel').textContent=l.imovel+' · '+l.fim+' · corretor '+l.corretor;
+  var D=$('docs');D.textContent='';
+  DOCS[l.fim].forEach(function(d){
+    var lb=el('label',null,d+(OPCIONAL.test(d)?' (se houver)':'')),i=el('input');
+    i.type='file';i.accept='image/*,application/pdf';i.multiple=true;i.dataset.doc=d;
+    lb.appendChild(i);D.appendChild(lb);
+  });
+  tela('form');
+}
+$('bNovo').onclick=function(){$('fNovo').hidden=!$('fNovo').hidden;};
+$('fNovo').onsubmit=function(ev){
+  ev.preventDefault();
+  var l={etapa:'Novo',enviados:null};
+  ['nome','fone','imovel','fim','origem','corretor'].forEach(function(k){l[k]=$(k).value.trim();});
+  leads.unshift(l);guardar();$('fNovo').reset();$('fNovo').hidden=true;listar();
+};
+$('fDono').onsubmit=function(ev){
+  ev.preventDefault();
+  var env=[],linhas=[],mb=0;
+  Array.prototype.forEach.call(document.querySelectorAll('#docs input'),function(i){
+    if(!i.files.length)return;
+    env.push(i.dataset.doc);
+    Array.prototype.forEach.call(i.files,function(a){mb+=a.size/1048576;linhas.push('- '+i.dataset.doc+': '+a.name);});
+  });
+  atual.enviados=env;atual.etapa='Documentos';guardar();
+  var f=faltam(atual);
+  $('corpo').textContent=['Para: avellarimoveis@avellarimoveis.com.br','Assunto: Captação - '+atual.imovel+' - '+$('dNome').value,'',
+    'Proprietário: '+$('dNome').value,'CPF/CNPJ: '+$('dCpf').value,'E-mail: '+$('dEmail').value,'Telefone: '+atual.fone,
+    'Imóvel: '+atual.imovel+' ('+atual.fim+')','Corretor: '+atual.corretor,'Origem: '+atual.origem,'',
+    'Anexos ('+mb.toFixed(1)+' MB):'].concat(linhas.length?linhas:['- nenhum'],['',f.length?'FALTA PEDIR: '+f.join('; '):'Documentos obrigatórios completos.','Administrativo: fazer contrato de administração e procuração.']).join('\n');
+  listar();tela('email');
+};
+$('voltar').onclick=$('voltar2').onclick=function(){listar();tela('painel');};
+$('achei').onclick=function(){location.href='https://wa.me/?text='+encodeURIComponent('Testei a captação. Achei: ');};
+listar();
+</script>
+</body>
+</html>
